@@ -2,10 +2,24 @@ import type { SignatureAsset, SignatureKind } from "../types/editor";
 import { clamp, createId, dataUrlToBytes, hexToRgb } from "./utils";
 
 export const SCRIPT_FONT_OPTIONS = [
-  { label: "Great Vibes", value: "Great Vibes, cursive" },
-  { label: "Allura", value: "Allura, cursive" },
-  { label: "Alex Brush", value: "Alex Brush, cursive" },
+  { label: "Caveat", value: "\"Caveat\", cursive" },
+  { label: "Dancing Script", value: "\"Dancing Script\", cursive" },
+  { label: "Great Vibes", value: "\"Great Vibes\", cursive" },
+  { label: "Allura", value: "\"Allura\", cursive" },
+  { label: "Sacramento", value: "\"Sacramento\", cursive" },
+  { label: "Alex Brush", value: "\"Alex Brush\", cursive" },
+  { label: "Parisienne", value: "\"Parisienne\", cursive" },
+  { label: "Herr Von Muellerhoff", value: "\"Herr Von Muellerhoff\", cursive" },
+  { label: "Mr Dafoe", value: "\"Mr Dafoe\", cursive" },
+  { label: "Italianno", value: "\"Italianno\", cursive" },
+  { label: "Homemade Apple", value: "\"Homemade Apple\", cursive" },
+  { label: "Satisfy", value: "\"Satisfy\", cursive" },
+  { label: "Monsieur La Doulaise", value: "\"Monsieur La Doulaise\", cursive" },
+  { label: "Meddon", value: "\"Meddon\", cursive" },
 ] as const;
+
+/** SignFeder: font preselected in the "Type signature" dialog. */
+export const DEFAULT_SCRIPT_FONT = SCRIPT_FONT_OPTIONS[0].value;
 
 export async function loadImageFromBytes(bytes: Uint8Array, mimeType: string) {
   const blob = new Blob([bytes], { type: mimeType });
@@ -22,7 +36,7 @@ export async function loadImageFromUrl(url: string) {
   image.decoding = "async";
   const ready = new Promise<HTMLImageElement>((resolve, reject) => {
     image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("Unable to load image."));
+    image.onerror = () => reject(new Error("Bild konnte nicht geladen werden."));
   });
   image.src = url;
   return ready;
@@ -31,7 +45,7 @@ export async function loadImageFromUrl(url: string) {
 export function trimTransparentCanvas(sourceCanvas: HTMLCanvasElement) {
   const context = sourceCanvas.getContext("2d");
   if (!context) {
-    throw new Error("Canvas context unavailable.");
+    throw new Error("Zeichenfläche nicht verfügbar.");
   }
 
   const { width, height } = sourceCanvas;
@@ -56,7 +70,7 @@ export function trimTransparentCanvas(sourceCanvas: HTMLCanvasElement) {
   }
 
   if (maxX < minX || maxY < minY) {
-    throw new Error("No visible signature detected.");
+    throw new Error("Keine sichtbare Unterschrift erkannt.");
   }
 
   const outCanvas = document.createElement("canvas");
@@ -64,7 +78,7 @@ export function trimTransparentCanvas(sourceCanvas: HTMLCanvasElement) {
   outCanvas.height = maxY - minY + 1;
   const outContext = outCanvas.getContext("2d");
   if (!outContext) {
-    throw new Error("Canvas context unavailable.");
+    throw new Error("Zeichenfläche nicht verfügbar.");
   }
   outContext.putImageData(
     context.getImageData(minX, minY, outCanvas.width, outCanvas.height),
@@ -84,7 +98,7 @@ export async function cleanupImportedSignature(
   canvas.height = image.naturalHeight;
   const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context) {
-    throw new Error("Canvas context unavailable.");
+    throw new Error("Zeichenfläche nicht verfügbar.");
   }
   context.drawImage(image, 0, 0);
 
@@ -119,12 +133,12 @@ export async function cleanupImportedSignature(
 
 export function buildAssetLabel(kind: SignatureKind, existingCount: number, source: string) {
   if (source === "typed") {
-    return kind === "signature" ? "Typed Signature" : "Typed Initials";
+    return kind === "signature" ? "Getippte Unterschrift" : "Getippte Initialen";
   }
   if (source === "imported") {
-    return "Imported Signature";
+    return "Importierte Unterschrift";
   }
-  const base = kind === "signature" ? "Signature" : "Initials";
+  const base = kind === "signature" ? "Unterschrift" : "Initialen";
   return `${base} ${existingCount + 1}`;
 }
 
@@ -162,7 +176,7 @@ export async function createTypedSignatureAsset(options: {
   const probe = document.createElement("canvas");
   const probeContext = probe.getContext("2d");
   if (!probeContext) {
-    throw new Error("Canvas context unavailable.");
+    throw new Error("Zeichenfläche nicht verfügbar.");
   }
   probeContext.font = `${options.fontSize}px ${options.fontFamily}`;
   const metrics = probeContext.measureText(options.text);
@@ -174,7 +188,7 @@ export async function createTypedSignatureAsset(options: {
   canvas.height = height;
   const context = canvas.getContext("2d");
   if (!context) {
-    throw new Error("Canvas context unavailable.");
+    throw new Error("Zeichenfläche nicht verfügbar.");
   }
   context.font = `${options.fontSize}px ${options.fontFamily}`;
   context.textBaseline = "middle";
@@ -191,7 +205,7 @@ export async function tintSignatureToPngBytes(dataUrl: string, colorHex: string)
   canvas.height = image.naturalHeight;
   const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context) {
-    throw new Error("Canvas context unavailable.");
+    throw new Error("Zeichenfläche nicht verfügbar.");
   }
   context.drawImage(image, 0, 0);
   const imageData = context.getImageData(0, 0, canvas.width, canvas.height);

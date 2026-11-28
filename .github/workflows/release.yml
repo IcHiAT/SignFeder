@@ -1,4 +1,4 @@
-name: Release SignCanvas
+name: Release SignFeder
 
 # Triggers a cross-platform build and publishes a draft GitHub Release
 # with the installers attached whenever you push a tag like `v1.2.3`.
@@ -58,17 +58,16 @@ jobs:
               owner,
               repo,
               tag_name: tag,
-              name: `SignCanvas ${tag}`,
+              name: `SignFeder ${tag}`,
               body: [
-                `## SignCanvas ${tag}`,
+                `## SignFeder ${tag}`,
                 "",
-                "See `CHANGELOG` or commit history for details.",
+                "Changes: see `CHANGELOG.md`.",
                 "",
                 "### Downloads",
-                "- **Windows:** `.msi` installer",
-                "- **macOS (Apple Silicon):** `.dmg`",
-                "- **macOS (Intel):** `.dmg`",
-                "- **Linux:** `.AppImage` / `.deb`",
+                "- **Windows:** `_x64-setup.exe` / `.msi`",
+                "- **macOS (Apple Silicon / Intel):** `.dmg` (ungetestet)",
+                "- **Linux:** `.deb` / `.AppImage`",
                 "",
                 "All binaries are built in CI directly from this tag.",
               ].join("\n"),

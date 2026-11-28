@@ -7,6 +7,7 @@ import "@fontsource/cormorant-garamond/700.css";
 import "@fontsource/great-vibes/400.css";
 import "@fontsource/allura/400.css";
 import "@fontsource/alex-brush/400.css";
+import "./assets/fonts/fonts.css";
 
 import React from "react";
 import ReactDOM from "react-dom/client";

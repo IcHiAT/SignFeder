@@ -1,101 +1,102 @@
-# SignCanvas
+# SignFeder
 
-A local-first PDF signing editor. Sign, initial, date, and fill PDFs on your
-own machine — no cloud, no account, no upload. Ships as both a desktop app
-(Tauri) and a web app (Vite), from a single React + TypeScript codebase.
+**PDFs unterschreiben mit getippter Schreibschrift, lokal und ohne Konto.**
 
-## Features
+SignFeder öffnet ein PDF, lässt dich deinen Namen tippen, eine von 14 Schreibschriften
+wählen und die Unterschrift auf die Seite setzen. Gespeichert wird ein neues PDF
+(`<Name>_signiert.pdf`). Nichts verlässt deinen Rechner: keine Cloud, kein Konto, kein Upload.
 
-- Local-first: PDFs never leave your machine
-- Draw, type, or import signatures and initials
-- Reusable signature library (stored locally)
-- Typed cursive signature generator with multiple fonts
-- Text, date, and color annotations with auto tool-switching
-- High-DPI signature export for crisp final PDFs
-- PDF rendering via [`pdf.js`](https://mozilla.github.io/pdf.js/), export via [`pdf-lib`](https://pdf-lib.js.org/)
-- Native desktop builds for Windows, Linux, macOS (Intel & Apple Silicon)
+![Schriftübersicht im Tipp-Dialog](docs/screenshots/schriftuebersicht.png)
 
-## Project layout
+![Hauptfenster mit PDF und gesetzter Unterschrift](docs/screenshots/hauptfenster.png)
 
-```
-apps/
-  signcanvas-editor/   # Main Tauri + React + TypeScript app (actively developed)
-legacy/
-  tkinter-app/         # Original Python/Tkinter implementation (archived)
-docs/
-  TAURI_WEB_SETUP.md   # Build and setup notes for the main app
-.github/workflows/     # CI for native desktop builds
-```
+## Herkunft
 
-## Requirements
+SignFeder ist ein Fork von **[SignCanvas](https://github.com/mehulsuresh/pdf-signature-editor-desktop)**
+von Mehul Suresh (MIT-Lizenz). Der Großteil der App, also PDF-Anzeige, Werkzeuge,
+Unterschriften-Bibliothek und Export, stammt von dort. Danke an Mehul für die saubere Vorlage.
 
-- Node.js 20+
-- npm 10+
-- For desktop builds: [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) (Rust toolchain + platform build tools)
+## Was sich gegenüber SignCanvas geändert hat
 
-## Getting started
+- **14 Schreibschriften statt 3**: Caveat (Vorgabe), Dancing Script, Great Vibes, Allura,
+  Sacramento, Alex Brush, Parisienne, Herr Von Muellerhoff, Mr Dafoe, Italianno,
+  Homemade Apple, Satisfy, Monsieur La Doulaise, Meddon. Alle sind in die App eingebaut und
+  funktionieren offline.
+- **Große Schriftübersicht**: Im Tipp-Dialog steht dein Name in allen Schriften
+  nebeneinander als Raster. Ein Klick wählt die Schrift.
+- **Deutsche Oberfläche**: alle Texte, Dialoge und Meldungen.
+- **Startmenü-Eintrag** unter Linux („PDF unterschreiben“, Kategorie Büro), PDFs lassen sich
+  über „Öffnen mit“ direkt an SignFeder geben.
 
-```bash
-git clone https://github.com/mehulsuresh/pdf-signature-editor-desktop.git
-cd pdf-signature-editor-desktop
-npm install
-```
+Unverändert gilt alles aus SignCanvas: zeichnen, tippen oder als PNG importieren, Initialen,
+Datum und Text, Farben, gespeicherte Unterschriften, hochaufgelöster Export.
 
-Run the web app:
+## Installation
+
+Downloads gibt es unter [Releases](https://github.com/IcHiAT/SignFeder/releases).
+
+**Linux (Debian, Ubuntu, Mint)**, `.deb`:
 
 ```bash
-npm run dev:web
+sudo apt install ./SignFeder_1.0.0_amd64.deb
 ```
 
-Run the desktop app:
+**Linux (andere Distributionen)**, AppImage:
 
 ```bash
-npm run dev:desktop
+chmod +x SignFeder_1.0.0_amd64.AppImage
+./SignFeder_1.0.0_amd64.AppImage
 ```
 
-Run tests:
+**Windows**: `SignFeder_1.0.0_x64-setup.exe` herunterladen und ausführen. Windows zeigt
+eventuell eine SmartScreen-Warnung, weil das Programm nicht signiert ist
+(„Weitere Informationen“ → „Trotzdem ausführen“).
+
+## Selbst bauen
+
+Voraussetzungen: Node.js ≥ 20.19, npm, Rust und die
+[Tauri-Voraussetzungen](https://v2.tauri.app/start/prerequisites/)
+(unter Debian/Ubuntu: `libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev`).
 
 ```bash
+git clone https://github.com/IcHiAT/SignFeder.git
+cd SignFeder
+npm ci
 npm test
+npm run build:desktop
 ```
 
-## Building
+Die Pakete liegen danach in `apps/signcanvas-editor/src-tauri/target/release/bundle/`.
+Weitere Hinweise: [docs/TAURI_WEB_SETUP.md](docs/TAURI_WEB_SETUP.md).
 
-```bash
-npm run build:web       # Static web bundle
-npm run build:desktop   # Native desktop binary for your current OS
-```
+Hinweis: Interne Namen (Ordner `apps/signcanvas-editor`, Programmdatei `signcanvas_editor`,
+lokaler Speicherordner) heißen weiter wie im Original. So bleibt der Fork nah am Original
+und Änderungen lassen sich leichter zurückgeben.
 
-Cross-platform native builds run in CI — see
-[`.github/workflows/signcanvas-desktop-builds.yml`](.github/workflows/signcanvas-desktop-builds.yml).
+## Lizenzen
 
-## Releases
+- **Code:** MIT, siehe [LICENSE](LICENSE). Copyright (c) 2026 Mehul Suresh, Änderungen für
+  SignFeder Copyright (c) 2026 IcHiAT.
+- **Schriften:** 12 Schriften stehen unter der SIL Open Font License 1.1, Homemade Apple und
+  Satisfy unter der Apache License 2.0. Die Lizenztexte liegen in
+  [`apps/signcanvas-editor/src/assets/fonts/licenses/`](apps/signcanvas-editor/src/assets/fonts/licenses/).
+  Great Vibes, Allura und Alex Brush kommen über die `@fontsource`-Pakete.
 
-Pushing a git tag that starts with `v` (for example `v1.2.3`) triggers
-[`release.yml`](.github/workflows/release.yml), which builds installers for
-Windows, Linux, and both macOS architectures and attaches them to a **draft
-GitHub Release**. Review the draft on the Releases page, then publish it.
+---
 
-```bash
-# bump versions in:
-#   apps/signcanvas-editor/package.json
-#   apps/signcanvas-editor/src-tauri/tauri.conf.json
-git commit -am "Release v1.2.3"
-git tag v1.2.3
-git push origin main --tags
-```
+## English summary
 
-## Documentation
+SignFeder is a German-language fork of [SignCanvas](https://github.com/mehulsuresh/pdf-signature-editor-desktop)
+by Mehul Suresh (MIT). It is a local-first desktop app for signing PDFs with a typed cursive
+signature, with no cloud, no account and no upload.
 
-- Main app setup and architecture: [`docs/TAURI_WEB_SETUP.md`](docs/TAURI_WEB_SETUP.md)
-- Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md)
+Changes compared to SignCanvas:
 
-## Legacy app
+- 14 bundled script fonts instead of 3 (Caveat is the default), all available offline
+- a large font overview: the typed name is shown in every font as a grid, one click picks it
+- German user interface
+- Linux start-menu entry with PDF "Open with" support
 
-The original Tkinter implementation lives under
-[`legacy/tkinter-app`](legacy/tkinter-app). It is **archived and
-unmaintained** — kept only for historical reference.
-
-## License
-
-[MIT](LICENSE) © Mehul Suresh
+Downloads for Linux (`.deb`, AppImage) and Windows (`.exe`) are on the
+[Releases](https://github.com/IcHiAT/SignFeder/releases) page. Code is MIT-licensed;
+fonts are under OFL 1.1 or Apache 2.0 (see the `licenses` folder above).

@@ -43,3 +43,8 @@ tmp_*
 .vscode/
 .DS_Store
 Thumbs.db
+
+# SignFeder: lokale Notizen nie veroeffentlichen
+memory/
+.claude/
+*.local.md

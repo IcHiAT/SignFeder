@@ -48,7 +48,7 @@ export const tauriBridge: PlatformBridge = {
       filters: [{ name: "PDF", extensions: ["pdf"] }],
     });
     if (!path || Array.isArray(path)) {
-      throw new Error("No file selected.");
+      throw new Error("Keine Datei ausgewählt.");
     }
     return readNativeFile(path);
   },
@@ -65,10 +65,10 @@ export const tauriBridge: PlatformBridge = {
   async importImage() {
     const path = await open({
       multiple: false,
-      filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp", "bmp"] }],
+      filters: [{ name: "Bilder", extensions: ["png", "jpg", "jpeg", "webp", "bmp"] }],
     });
     if (!path || Array.isArray(path)) {
-      throw new Error("No file selected.");
+      throw new Error("Keine Datei ausgewählt.");
     }
     return readNativeFile(path);
   },
@@ -100,7 +100,7 @@ export const tauriBridge: PlatformBridge = {
         baseDir: BaseDirectory.AppData,
       });
     } catch {
-      throw new Error("Could not save local signatures.");
+      throw new Error("Lokale Unterschriften konnten nicht gespeichert werden.");
     }
   },
   async downloadBlob(name, mime, bytes) {

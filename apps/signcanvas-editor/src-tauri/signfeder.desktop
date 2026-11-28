@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name={{name}}
+GenericName=PDF unterschreiben
+Comment=PDFs mit getippter Schreibschrift unterschreiben
+Exec={{exec}}
+StartupWMClass={{exec}}
+Icon={{icon}}
+Terminal=false
+Categories=Office;
+Keywords=Unterschrift;PDF;signieren;unterschreiben;SignFeder;

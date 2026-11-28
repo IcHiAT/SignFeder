@@ -33,6 +33,7 @@ import type { PDFDocumentProxy } from "pdfjs-dist";
 import { exportSignedPdf, loadPdfDocument, renderPdfPageToCanvas } from "./lib/pdf";
 import {
   SCRIPT_FONT_OPTIONS,
+  DEFAULT_SCRIPT_FONT,
   buildAssetLabel,
   cleanupImportedSignature,
   createAssetFromCanvas,
@@ -54,10 +55,10 @@ import type {
 const bridge = getPlatformBridge();
 
 const INK_SWATCHES = [
-  { label: "Black", value: "#111111" },
-  { label: "Navy", value: "#1E3A5F" },
-  { label: "Oxblood", value: "#9B4743" },
-  { label: "Amber", value: "#C96B2C" },
+  { label: "Schwarz", value: "#111111" },
+  { label: "Marineblau", value: "#1E3A5F" },
+  { label: "Ochsenblut", value: "#9B4743" },
+  { label: "Bernstein", value: "#C96B2C" },
 ] as const;
 
 type ToolMeta = {
@@ -72,18 +73,18 @@ type ToolMeta = {
 const TOOL_META: ToolMeta[] = [
   {
     tool: "signature",
-    label: "Signatures",
-    hint: "Sign",
+    label: "Unterschriften",
+    hint: "Signieren",
     shortcut: "S",
-    description: "Place full signatures with a single click.",
+    description: "Vollständige Unterschrift mit einem Klick setzen.",
     icon: <PenLine className="h-4 w-4" />,
   },
   {
     tool: "initials",
-    label: "Initials",
-    hint: "Initial",
+    label: "Initialen",
+    hint: "Kürzel",
     shortcut: "I",
-    description: "Keep smaller marks ready for repeated use.",
+    description: "Kleine Kürzel für wiederholten Einsatz bereithalten.",
     icon: <ScanLine className="h-4 w-4" />,
   },
   {
@@ -91,15 +92,15 @@ const TOOL_META: ToolMeta[] = [
     label: "Text",
     hint: "Text",
     shortcut: "T",
-    description: "Add approvals, names, dates, or custom copy.",
+    description: "Vermerke, Namen, Daten oder eigenen Text einfügen.",
     icon: <Type className="h-4 w-4" />,
   },
   {
     tool: "select",
-    label: "Select",
-    hint: "Select",
+    label: "Auswählen",
+    hint: "Auswählen",
     shortcut: "V",
-    description: "Move, review, and refine items on the page.",
+    description: "Elemente auf der Seite verschieben, prüfen und anpassen.",
     icon: <MousePointer2 className="h-4 w-4" />,
   },
 ];
@@ -125,10 +126,10 @@ function buttonClassName(variant: ButtonVariant = "soft", disabled = false) {
 }
 
 function kindLabel(kind: SignatureKind) {
-  return kind === "signature" ? "Signature" : "Initials";
+  return kind === "signature" ? "Unterschrift" : "Initialen";
 }
 
-function getErrorMessage(error: unknown, fallback = "Something went wrong.") {
+function getErrorMessage(error: unknown, fallback = "Etwas ist schiefgelaufen.") {
   if (error instanceof Error && error.message.trim()) {
     return error.message.trim();
   }
@@ -256,7 +257,7 @@ function App() {
         setAssets(loaded);
       })
       .catch((error: unknown) => {
-        pushToast(getErrorMessage(error, "Could not load local signatures."), "error");
+        pushToast(getErrorMessage(error, "Lokale Unterschriften konnten nicht geladen werden."), "error");
       })
       .finally(() => setAssetsHydrated(true));
   }, [setAssets, pushToast]);
@@ -266,7 +267,7 @@ function App() {
       return;
     }
     bridge.saveAssets(assets).catch((error: unknown) => {
-      pushToast(getErrorMessage(error, "Could not save local signatures."), "error");
+      pushToast(getErrorMessage(error, "Lokale Unterschriften konnten nicht gespeichert werden."), "error");
     });
   }, [assets, assetsHydrated, pushToast]);
 
@@ -279,7 +280,7 @@ function App() {
   const handleOpenPdfFromFile = useCallback(
     async (file: { name: string; bytes: Uint8Array }) => {
       try {
-        setBusy("Opening PDF");
+        setBusy("PDF wird geöffnet");
         const documentBytes = file.bytes.slice();
         const loaded = await loadPdfDocument(file.bytes.slice());
         setPdfDoc(loaded);
@@ -289,10 +290,10 @@ function App() {
           pageCount: loaded.numPages,
           currentPageIndex: 0,
         });
-        pushToast(`${file.name} is ready — place signatures, initials, or text.`, "success");
+        pushToast(`${file.name} ist bereit – setze Unterschriften, Initialen oder Text.`, "success");
       } catch (error) {
         setPdfDoc(null);
-        pushToast(getErrorMessage(error, "Could not open that PDF."), "error");
+        pushToast(getErrorMessage(error, "Dieses PDF konnte nicht geöffnet werden."), "error");
       } finally {
         setBusy(null);
       }
@@ -305,13 +306,13 @@ function App() {
       const file = await bridge.openPdf();
       await handleOpenPdfFromFile(file);
     } catch (error) {
-      pushToast(getErrorMessage(error, "Could not open that PDF."), "error");
+      pushToast(getErrorMessage(error, "Dieses PDF konnte nicht geöffnet werden."), "error");
     }
   }
 
   async function handleImportAsset(kind: SignatureKind) {
     try {
-      setBusy("Importing signature");
+      setBusy("Unterschrift wird importiert");
       const file = await bridge.importImage();
       const cleaned = await cleanupImportedSignature(file.bytes, guessMimeType(file.name));
       const asset: SignatureAsset = {
@@ -326,9 +327,9 @@ function App() {
       };
       upsertAsset(asset);
       setTool(kind);
-      pushToast(`${asset.label} ready — click the page to place it.`, "success");
+      pushToast(`${asset.label} bereit – auf die Seite klicken, um sie zu setzen.`, "success");
     } catch (error) {
-      pushToast(getErrorMessage(error, `Could not import ${kind}.`), "error");
+      pushToast(getErrorMessage(error, `${kind === "signature" ? "Unterschrift" : "Initialen"} konnte${kind === "signature" ? "" : "n"} nicht importiert werden.`), "error");
     } finally {
       setBusy(null);
     }
@@ -339,14 +340,14 @@ function App() {
       return;
     }
     try {
-      setBusy("Finalizing PDF");
+      setBusy("PDF wird fertiggestellt");
       const bytes = await exportSignedPdf(document.originalBytes, placementsByPage, assets);
-      const name = document.name.replace(/\.pdf$/i, "") + "_signed.pdf";
+      const name = document.name.replace(/\.pdf$/i, "") + "_signiert.pdf";
       await bridge.savePdf(name, bytes);
       openFinalize(false);
-      pushToast(`Saved ${name}.`, "success");
+      pushToast(`${name} gespeichert.`, "success");
     } catch (error) {
-      pushToast(getErrorMessage(error, "Could not export the signed PDF."), "error");
+      pushToast(getErrorMessage(error, "Das unterschriebene PDF konnte nicht exportiert werden."), "error");
     } finally {
       setBusy(null);
     }
@@ -411,7 +412,7 @@ function App() {
     if (options.tool === "text") {
       const text = draftText.trim();
       if (!text) {
-        pushToast("Type your text in the right panel, then click the page.", "info");
+        pushToast("Text rechts eingeben, dann auf die Seite klicken.", "info");
         return;
       }
       const width = Math.max(options.pageWidth * 0.16, text.length * draftTextSize * 0.58 + 30);
@@ -442,7 +443,7 @@ function App() {
     const activeAsset = assets[kind].find((asset) => asset.id === activeAssetIds[kind]) ??
       assets[kind][0];
     if (!activeAsset) {
-      pushToast(`Create a ${kind} first — use Draw, Type, or Import on the left.`, "info");
+      pushToast(`Lege zuerst ${kind === "signature" ? "eine Unterschrift" : "Initialen"} an – links über Zeichnen, Tippen oder Hochladen.`, "info");
       return;
     }
 
@@ -499,7 +500,7 @@ function App() {
   }
 
   function handleDeleteAsset(asset: SignatureAsset) {
-    const confirmed = window.confirm(`Delete ${asset.label}? Any placed copies in this document will also be removed.`);
+    const confirmed = window.confirm(`${asset.label} löschen? Alle im Dokument gesetzten Kopien werden ebenfalls entfernt.`);
     if (!confirmed) {
       return;
     }
@@ -537,7 +538,7 @@ function App() {
       return;
     }
     if (!file.name.toLowerCase().endsWith(".pdf") && file.type !== "application/pdf") {
-      pushToast("Drop a PDF to open it.", "info");
+      pushToast("PDF hier ablegen, um es zu öffnen.", "info");
       return;
     }
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -643,7 +644,7 @@ function App() {
         <div className="pointer-events-none absolute inset-3 z-40 flex items-center justify-center rounded-[22px] border-2 border-dashed border-canvas-accent bg-white/70 backdrop-blur-sm">
           <div className="flex flex-col items-center gap-3 text-canvas-accent">
             <Upload className="h-10 w-10" />
-            <div className="font-display text-2xl text-canvas-text">Drop your PDF to open</div>
+            <div className="font-display text-2xl text-canvas-text">PDF ablegen zum Öffnen</div>
           </div>
         </div>
       )}
@@ -655,10 +656,10 @@ function App() {
           <div className="pointer-events-auto mx-auto flex max-w-sm items-center gap-2 rounded-2xl border border-canvas-stroke bg-canvas-panel/95 p-2 shadow-panel-lg backdrop-blur-sm">
             <div className="min-w-0 flex-1 px-1">
               <div className="text-[0.62rem] font-semibold uppercase tracking-label text-canvas-muted">
-                Selected
+                Ausgewählt
               </div>
               <div className="truncate text-sm font-medium text-canvas-text-soft">
-                {selectedPlacement.kind === "text" ? "Text field" : kindLabel(selectedPlacement.kind)}
+                {selectedPlacement.kind === "text" ? "Textfeld" : kindLabel(selectedPlacement.kind)}
               </div>
             </div>
             <button
@@ -666,21 +667,21 @@ function App() {
               onClick={() => setMobilePanel("properties")}
             >
               <SlidersHorizontal className="h-4 w-4" />
-              Properties
+              Eigenschaften
             </button>
             <button
               className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-canvas-oxblood/25 bg-[#fff4f1] px-3 text-xs font-medium text-canvas-oxblood transition hover:border-canvas-oxblood/50 hover:bg-[#ffe9e3]"
               onClick={deleteSelectedPlacement}
             >
               <Trash2 className="h-4 w-4" />
-              Delete
+              Löschen
             </button>
           </div>
         </div>
       )}
 
       {isMobileLayout && mobilePanel === "tools" && (
-        <ModalShell title="Tools & assets" onClose={() => setMobilePanel(null)}>
+        <ModalShell title="Werkzeuge & Vorlagen" onClose={() => setMobilePanel(null)}>
           <LeftRail
             mobile
             tool={tool}
@@ -717,7 +718,7 @@ function App() {
       )}
 
       {isMobileLayout && mobilePanel === "properties" && (
-        <ModalShell title="Properties" onClose={() => setMobilePanel(null)}>
+        <ModalShell title="Eigenschaften" onClose={() => setMobilePanel(null)}>
           <PropertiesPanel
             mobile
             document={document}
@@ -755,7 +756,7 @@ function App() {
             upsertAsset(asset);
             setTool(asset.kind);
             openDrawModal(null);
-            pushToast(`${asset.label} saved — click the page to place it.`, "success");
+            pushToast(`${asset.label} gespeichert – auf die Seite klicken, um sie zu setzen.`, "success");
           }}
         />
       )}
@@ -769,7 +770,7 @@ function App() {
             upsertAsset(asset);
             setTool(asset.kind);
             openTypedModal(null);
-            pushToast(`${asset.label} saved — click the page to place it.`, "success");
+            pushToast(`${asset.label} gespeichert – auf die Seite klicken, um sie zu setzen.`, "success");
           }}
         />
       )}
@@ -777,7 +778,7 @@ function App() {
       {ui.finalizeOpen && (
         <FinalizeModal
           placementCount={totalPlacements}
-          busy={busy === "Finalizing PDF"}
+          busy={busy === "PDF wird fertiggestellt"}
           documentName={document?.name ?? ""}
           onCancel={() => openFinalize(false)}
           onConfirm={handleFinalize}
@@ -810,7 +811,7 @@ function TopBar(props: {
 
   const openBusy = Boolean(props.busy);
   const finalizeDisabled = !props.document || Boolean(props.busy);
-  const finalizing = props.busy === "Finalizing PDF";
+  const finalizing = props.busy === "PDF wird fertiggestellt";
 
   if (props.isMobileLayout) {
     return (
@@ -822,7 +823,7 @@ function TopBar(props: {
               <PenLine className="h-4 w-4" strokeWidth={2.4} />
             </div>
             <div className="font-display text-[1.15rem] font-semibold leading-none text-canvas-text">
-              SignCanvas
+              SignFeder
             </div>
           </div>
 
@@ -841,15 +842,15 @@ function TopBar(props: {
             )}
             onClick={props.onOpen}
             disabled={openBusy}
-            aria-label="Open PDF"
+            aria-label="PDF öffnen"
           >
-            {props.busy === "Opening PDF" ? (
+            {props.busy === "PDF wird geöffnet" ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
               <FileText className="h-4 w-4" />
             )}
             <span className={props.document ? "sr-only" : undefined}>
-              {props.busy === "Opening PDF" ? "Opening..." : "Open PDF"}
+              {props.busy === "PDF wird geöffnet" ? "Öffne …" : "PDF öffnen"}
             </span>
           </button>
         </div>
@@ -859,7 +860,7 @@ function TopBar(props: {
           {props.document && (
             <div className="flex shrink-0 items-center rounded-xl border border-canvas-stroke bg-white/70 p-0.5">
               <IconButton
-                title="Previous page (←)"
+                title="Vorherige Seite (←)"
                 disabled={!canGoPrev}
                 onClick={props.onPrevPage}
                 icon={<ChevronLeft className="h-4 w-4" />}
@@ -870,7 +871,7 @@ function TopBar(props: {
                 {props.document.pageCount}
               </div>
               <IconButton
-                title="Next page (→)"
+                title="Nächste Seite (→)"
                 disabled={!canGoNext}
                 onClick={props.onNextPage}
                 icon={<ChevronRight className="h-4 w-4" />}
@@ -879,32 +880,32 @@ function TopBar(props: {
           )}
 
           <div className="flex shrink-0 items-center rounded-xl border border-canvas-stroke bg-white/70 p-0.5">
-            <IconButton title="Zoom out" onClick={props.onZoomOut} icon={<ZoomOut className="h-4 w-4" />} />
+            <IconButton title="Verkleinern" onClick={props.onZoomOut} icon={<ZoomOut className="h-4 w-4" />} />
             <button
               className="rounded-lg px-1 py-1 text-xs font-medium tabular-nums text-canvas-text-soft hover:bg-canvas-accent-soft"
               onClick={props.onZoomReset}
-              title="Reset zoom"
+              title="Zoom zurücksetzen"
             >
               {Math.round(props.zoom * 100)}%
             </button>
-            <IconButton title="Zoom in" onClick={props.onZoomIn} icon={<ZoomIn className="h-4 w-4" />} />
+            <IconButton title="Vergrößern" onClick={props.onZoomIn} icon={<ZoomIn className="h-4 w-4" />} />
           </div>
 
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
             <button
               className={cn(buttonClassName("soft", false), "h-9 shrink-0 px-2.5 text-xs")}
               onClick={props.onOpenTools}
-              aria-label="Tools, signatures, and initials"
-              title="Tools, signatures, and initials"
+              aria-label="Werkzeuge, Unterschriften und Initialen"
+              title="Werkzeuge, Unterschriften und Initialen"
             >
               <PenLine className="h-4 w-4" />
-              <span>Tools</span>
+              <span>Werkzeuge</span>
             </button>
             <button
               className={cn(buttonClassName("soft", false), "h-9 w-9 shrink-0 !px-0")}
               onClick={props.onOpenProperties}
-              aria-label="Properties"
-              title="Properties"
+              aria-label="Eigenschaften"
+              title="Eigenschaften"
             >
               <SlidersHorizontal className="h-4 w-4" />
             </button>
@@ -912,15 +913,15 @@ function TopBar(props: {
               className={cn(buttonClassName("solid", finalizeDisabled), "h-9 shrink-0 px-2.5 text-xs")}
               disabled={finalizeDisabled}
               onClick={props.onFinalize}
-              title={props.totalPlacements === 0 ? "Place at least one item before exporting" : "Export signed PDF"}
-              aria-label="Finalize and export signed PDF"
+              title={props.totalPlacements === 0 ? "Vor dem Export mindestens ein Element setzen" : "Unterschriebenes PDF exportieren"}
+              aria-label="Fertigstellen und unterschriebenes PDF exportieren"
             >
               {finalizing ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <Download className="h-4 w-4" />
               )}
-              <span>{finalizing ? "Finalizing..." : "Finalize"}</span>
+              <span>{finalizing ? "Stelle fertig …" : "Fertigstellen"}</span>
             </button>
           </div>
         </div>
@@ -936,22 +937,22 @@ function TopBar(props: {
             <PenLine className="h-4 w-4" strokeWidth={2.4} />
           </div>
           <div className="leading-tight">
-            <div className="font-display text-[1.35rem] font-semibold text-canvas-text">SignCanvas</div>
+            <div className="font-display text-[1.35rem] font-semibold text-canvas-text">SignFeder</div>
             <div className="text-[0.64rem] uppercase tracking-label text-canvas-muted">
-              PDF Signing Studio
+              PDF unterschreiben
             </div>
           </div>
         </div>
 
         <button className={buttonClassName("soft", openBusy)} onClick={props.onOpen} disabled={openBusy}>
-          {props.busy === "Opening PDF" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
-          {props.busy === "Opening PDF" ? "Opening..." : "Open PDF"}
+          {props.busy === "PDF wird geöffnet" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
+          {props.busy === "PDF wird geöffnet" ? "Öffne …" : "PDF öffnen"}
         </button>
 
         <div className="flex min-w-0 flex-1 items-center gap-2 truncate rounded-xl border border-canvas-stroke bg-white/70 px-3 py-2 text-sm sm:max-w-[280px]">
           <FileText className="h-3.5 w-3.5 shrink-0 text-canvas-muted" />
           <span className="truncate font-medium text-canvas-text-soft">
-            {props.document?.name ?? <span className="text-canvas-muted">No document open</span>}
+            {props.document?.name ?? <span className="text-canvas-muted">Kein Dokument geöffnet</span>}
           </span>
         </div>
       </div>
@@ -960,7 +961,7 @@ function TopBar(props: {
         {props.document && (
           <div className="flex items-center rounded-xl border border-canvas-stroke bg-white/70 p-0.5">
             <IconButton
-              title="Previous page (←)"
+              title="Vorherige Seite (←)"
               disabled={!canGoPrev}
               onClick={props.onPrevPage}
               icon={<ChevronLeft className="h-4 w-4" />}
@@ -971,7 +972,7 @@ function TopBar(props: {
               {props.document.pageCount}
             </div>
             <IconButton
-              title="Next page (→)"
+              title="Nächste Seite (→)"
               disabled={!canGoNext}
               onClick={props.onNextPage}
               icon={<ChevronRight className="h-4 w-4" />}
@@ -980,32 +981,32 @@ function TopBar(props: {
         )}
 
         <div className="flex items-center rounded-xl border border-canvas-stroke bg-white/70 p-0.5">
-          <IconButton title="Zoom out (⌘/Ctrl -)" onClick={props.onZoomOut} icon={<ZoomOut className="h-4 w-4" />} />
+          <IconButton title="Verkleinern (⌘/Strg -)" onClick={props.onZoomOut} icon={<ZoomOut className="h-4 w-4" />} />
           <button
             className="rounded-lg px-2 py-1 text-sm font-medium tabular-nums text-canvas-text-soft hover:bg-canvas-accent-soft"
             onClick={props.onZoomReset}
-            title="Reset zoom (⌘/Ctrl 0)"
+            title="Zoom zurücksetzen (⌘/Strg 0)"
           >
             {Math.round(props.zoom * 100)}%
           </button>
-          <IconButton title="Zoom in (⌘/Ctrl +)" onClick={props.onZoomIn} icon={<ZoomIn className="h-4 w-4" />} />
+          <IconButton title="Vergrößern (⌘/Strg +)" onClick={props.onZoomIn} icon={<ZoomIn className="h-4 w-4" />} />
         </div>
 
         <button
           className={buttonClassName("solid", finalizeDisabled)}
           disabled={finalizeDisabled}
           onClick={props.onFinalize}
-          title={props.totalPlacements === 0 ? "Place at least one item before exporting" : "Export signed PDF"}
+          title={props.totalPlacements === 0 ? "Vor dem Export mindestens ein Element setzen" : "Unterschriebenes PDF exportieren"}
         >
           {finalizing ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              Finalizing...
+              Stelle fertig …
             </>
           ) : (
             <>
               <Download className="h-4 w-4" />
-              Finalize
+              Fertigstellen
             </>
           )}
         </button>
@@ -1054,7 +1055,7 @@ function LeftRail(props: {
       "flex min-h-0 flex-col gap-3 rounded-2xl border border-canvas-stroke bg-canvas-panel/95 p-3",
       props.mobile ? "max-h-[72dvh] overflow-y-auto no-scrollbar" : "thin-scrollbar overflow-y-auto shadow-panel",
     )}>
-      <PanelSection title="Tools">
+      <PanelSection title="Werkzeuge">
         <div className="grid grid-cols-2 gap-1.5">
           {TOOL_META.map((item) => (
             <ToolButton
@@ -1070,7 +1071,7 @@ function LeftRail(props: {
       </PanelSection>
 
       <AssetSection
-        title="Signatures"
+        title="Unterschriften"
         kind="signature"
         assets={props.assets.signature}
         selectedPlacement={props.selectedPlacement}
@@ -1083,7 +1084,7 @@ function LeftRail(props: {
       />
 
       <AssetSection
-        title="Initials"
+        title="Initialen"
         kind="initials"
         assets={props.assets.initials}
         selectedPlacement={props.selectedPlacement}
@@ -1096,12 +1097,12 @@ function LeftRail(props: {
       />
 
       <div className="mt-auto rounded-xl border border-canvas-stroke bg-white/60 px-3 py-2.5 text-[0.7rem] leading-5 text-canvas-muted">
-        <div className="mb-1 font-semibold uppercase tracking-label text-canvas-text-soft">Shortcuts</div>
+        <div className="mb-1 font-semibold uppercase tracking-label text-canvas-text-soft">Tastenkürzel</div>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="sc-kbd">S</span><span>Sign</span>
-          <span className="sc-kbd">I</span><span>Initial</span>
+          <span className="sc-kbd">S</span><span>Unterschreiben</span>
+          <span className="sc-kbd">I</span><span>Kürzel</span>
           <span className="sc-kbd">T</span><span>Text</span>
-          <span className="sc-kbd">V</span><span>Select</span>
+          <span className="sc-kbd">V</span><span>Auswählen</span>
         </div>
       </div>
     </aside>
@@ -1179,9 +1180,9 @@ function AssetSection(props: {
     >
       {props.assets.length === 0 ? (
         <div className="rounded-xl border border-dashed border-canvas-stroke bg-white/50 px-3 py-3 text-center text-xs leading-5 text-canvas-muted">
-          No {props.kind} yet.
+          {props.kind === "signature" ? "Noch keine Unterschrift." : "Noch keine Initialen."}
           <br />
-          <span className="text-[0.68rem]">Draw, type, or import below.</span>
+          <span className="text-[0.68rem]">Unten zeichnen, tippen oder hochladen.</span>
         </div>
       ) : (
         <div className="flex flex-col gap-2">
@@ -1197,7 +1198,7 @@ function AssetSection(props: {
                   isPlacementMatch || isActive ? "border-canvas-accent" : "border-canvas-stroke",
                 )}
                 onClick={() => props.onUseAsset(asset)}
-                title={`Use ${asset.label}`}
+                title={`${asset.label} verwenden`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0 flex-1">
@@ -1215,8 +1216,8 @@ function AssetSection(props: {
                     <button
                       type="button"
                       className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-canvas-stroke bg-white text-canvas-muted transition hover:border-canvas-oxblood hover:bg-[#fff4f1] hover:text-canvas-oxblood"
-                      aria-label={`Delete ${asset.label}`}
-                      title={`Delete ${asset.label}`}
+                      aria-label={`${asset.label} löschen`}
+                      title={`${asset.label} löschen`}
                       onClick={(event) => {
                         event.preventDefault();
                         event.stopPropagation();
@@ -1237,9 +1238,9 @@ function AssetSection(props: {
       )}
 
       <div className="mt-1 grid grid-cols-3 gap-1.5">
-        <AssetActionButton label="Draw" onClick={() => props.onDraw(props.kind)} />
-        <AssetActionButton label="Type" onClick={() => props.onType(props.kind)} />
-        <AssetActionButton label="Upload" icon={<Upload className="h-3 w-3" />} onClick={() => props.onImport(props.kind)} />
+        <AssetActionButton label="Zeichnen" onClick={() => props.onDraw(props.kind)} />
+        <AssetActionButton label="Tippen" onClick={() => props.onType(props.kind)} />
+        <AssetActionButton label="Hochladen" icon={<Upload className="h-3 w-3" />} onClick={() => props.onImport(props.kind)} />
       </div>
     </PanelSection>
   );
@@ -1296,13 +1297,13 @@ function PropertiesPanel(props: {
     : null;
 
   const headerLabel = props.selectedPlacement
-    ? props.selectedPlacement.kind === "text" ? "Text field" : kindLabel(props.selectedPlacement.kind)
-    : "Document";
+    ? props.selectedPlacement.kind === "text" ? "Textfeld" : kindLabel(props.selectedPlacement.kind)
+    : "Dokument";
   const headerSub = props.selectedPlacement
-    ? "Editing selection"
+    ? "Auswahl bearbeiten"
     : props.document
-    ? `${props.totalPlacements} placement${props.totalPlacements === 1 ? "" : "s"}`
-    : "Open a PDF to begin";
+    ? `${props.totalPlacements} ${props.totalPlacements === 1 ? "Element" : "Elemente"}`
+    : "Öffne ein PDF, um zu beginnen";
 
   return (
     <aside className={cn(
@@ -1311,7 +1312,7 @@ function PropertiesPanel(props: {
     )}>
       <div className="flex items-start justify-between gap-2 border-b border-canvas-stroke px-4 py-3">
         <div className="min-w-0">
-          <div className="text-[0.66rem] font-semibold uppercase tracking-label text-canvas-muted">Properties</div>
+          <div className="text-[0.66rem] font-semibold uppercase tracking-label text-canvas-muted">Eigenschaften</div>
           <div className="mt-1 truncate text-lg font-display font-semibold text-canvas-text">{headerLabel}</div>
           <div className="mt-0.5 text-xs text-canvas-muted">{headerSub}</div>
         </div>
@@ -1319,8 +1320,8 @@ function PropertiesPanel(props: {
           <button
             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-canvas-stroke bg-white text-canvas-muted transition hover:border-canvas-oxblood hover:bg-[#fff0ee] hover:text-canvas-oxblood focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canvas-oxblood/40"
             onClick={props.onDeletePlacement}
-            title="Delete (Del)"
-            aria-label="Delete placement"
+            title="Löschen (Entf)"
+            aria-label="Element löschen"
           >
             <X className="h-4 w-4" />
           </button>
@@ -1330,13 +1331,13 @@ function PropertiesPanel(props: {
       <div className="flex flex-col gap-3 p-4">
         {!props.document && (
           <div className="rounded-xl border border-canvas-stroke bg-white/70 p-4 text-sm leading-6 text-canvas-muted">
-            Open a PDF from the top bar or drop it anywhere on the window.
-            Then place signatures, initials, or text from the left panel.
+            Öffne oben ein PDF oder zieh es ins Fenster.
+            Dann setzt du links Unterschriften, Initialen oder Text.
           </div>
         )}
 
         {props.document && !props.selectedPlacement && (
-          <Field label="Active tool" value={TOOL_META.find((item) => item.tool === props.tool)?.label ?? "—"} />
+          <Field label="Aktives Werkzeug" value={TOOL_META.find((item) => item.tool === props.tool)?.label ?? "—"} />
         )}
 
         <InkSection
@@ -1345,7 +1346,7 @@ function PropertiesPanel(props: {
         />
 
         {selectedSignaturePlacement && selectedSignatureAsset && selectedSignatureKind && selectedSize && (
-          <PanelCard title="Signature">
+          <PanelCard title="Unterschrift">
             <div className="rounded-lg border border-canvas-stroke bg-canvas-paper p-2">
               <img
                 src={selectedSignatureAsset.imageDataUrl}
@@ -1355,7 +1356,7 @@ function PropertiesPanel(props: {
             </div>
 
             <Slider
-              label="Size"
+              label="Größe"
               suffix={`${Math.round(selectedSize.width)}pt`}
               min={60}
               max={460}
@@ -1372,7 +1373,7 @@ function PropertiesPanel(props: {
 
             {props.assets[selectedSignatureKind].length > 1 && (
               <div>
-                <MiniLabel>Swap asset</MiniLabel>
+                <MiniLabel>Vorlage tauschen</MiniLabel>
                 <div className="mt-1.5 grid gap-1.5">
                   {props.assets[selectedSignatureKind].map((asset) => (
                     <button
@@ -1400,10 +1401,10 @@ function PropertiesPanel(props: {
         )}
 
         {(isText || props.tool === "text") && (
-          <PanelCard title={isText ? "Text content" : "New text field"}>
+          <PanelCard title={isText ? "Textinhalt" : "Neues Textfeld"}>
             <textarea
               className="min-h-24 w-full rounded-lg border border-canvas-stroke bg-white px-3 py-2 text-sm text-canvas-text outline-none transition focus:border-canvas-accent focus:ring-2 focus:ring-canvas-accent/20"
-              placeholder={isText ? "" : "e.g. Approved · Jane Smith · 04/21"}
+              placeholder={isText ? "" : "z. B. Genehmigt · Max Mustermann · 21.04."}
               value={isText ? props.selectedPlacement?.text ?? "" : props.draftText}
               onChange={(event) => {
                 const next = event.target.value;
@@ -1426,7 +1427,7 @@ function PropertiesPanel(props: {
             />
 
             <Slider
-              label="Font size"
+              label="Schriftgröße"
               suffix={`${isText ? props.selectedPlacement?.fontSize ?? 18 : props.draftTextSize}pt`}
               min={10}
               max={40}
@@ -1453,12 +1454,12 @@ function PropertiesPanel(props: {
         )}
 
         {props.document && !props.selectedPlacement && props.tool !== "text" && (
-          <PanelCard title="Tips">
+          <PanelCard title="Tipps">
             <ul className="flex flex-col gap-1.5 text-xs leading-5 text-canvas-muted">
-              <li>• Pick a tool, then click the page to drop it.</li>
-              <li>• Drag items to reposition, or drag the corner handle to resize.</li>
-              <li>• Use the ink swatches to tint a signature.</li>
-              <li>• Press <span className="sc-kbd">Del</span> to remove a selection.</li>
+              <li>• Werkzeug wählen, dann auf die Seite klicken.</li>
+              <li>• Elemente ziehen zum Verschieben, Eckgriff ziehen zum Skalieren.</li>
+              <li>• Mit den Tintenfarben färbst du eine Unterschrift ein.</li>
+              <li>• Mit <span className="sc-kbd">Entf</span> entfernst du die Auswahl.</li>
             </ul>
           </PanelCard>
         )}
@@ -1525,7 +1526,7 @@ function Slider(props: {
 
 function InkSection(props: { color: string; onChange(color: string): void }) {
   return (
-    <PanelCard title="Ink">
+    <PanelCard title="Tinte">
       <div className="flex flex-wrap items-center gap-1.5">
         {INK_SWATCHES.map((swatch) => {
           const active = props.color.toLowerCase() === swatch.value.toLowerCase();
@@ -1547,7 +1548,7 @@ function InkSection(props: { color: string; onChange(color: string): void }) {
             </button>
           );
         })}
-        <label className="relative inline-flex h-8 w-8 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-dashed border-canvas-stroke bg-white hover:border-canvas-accent" title="Custom color">
+        <label className="relative inline-flex h-8 w-8 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-dashed border-canvas-stroke bg-white hover:border-canvas-accent" title="Eigene Farbe">
           <div className="h-3.5 w-3.5 rounded-full" style={{ backgroundColor: props.color }} />
           <input
             className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
@@ -1736,10 +1737,10 @@ function DocumentStage(props: {
 
   const placementHint =
     props.tool === "select"
-      ? "Select mode"
+      ? "Auswahlmodus"
       : props.tool === "text"
-      ? "Click to place text"
-      : `Click to place ${props.tool}`;
+      ? "Klicken, um Text zu setzen"
+      : `Klicken, um ${props.tool === "signature" ? "die Unterschrift" : "die Initialen"} zu setzen`;
 
   if (!props.pdfDoc) {
     return (
@@ -1769,17 +1770,17 @@ function DocumentStage(props: {
               "font-display leading-tight text-canvas-text",
               props.mobile ? "mt-4 text-[1.5rem]" : "mt-5 text-[2rem]",
             )}>
-              {hasDocument ? "Preparing your document..." : "Open a PDF to begin"}
+              {hasDocument ? "Dokument wird vorbereitet …" : "Öffne ein PDF, um zu beginnen"}
             </div>
             <div className={cn(
               "mx-auto max-w-md leading-6 text-canvas-muted",
               props.mobile ? "mt-2 text-xs" : "mt-3 text-sm",
             )}>
               {hasDocument
-                ? "The document is loaded and the stage is getting ready."
+                ? "Das Dokument ist geladen, die Ansicht wird vorbereitet."
                 : props.mobile
-                ? "Pick a PDF from your device to start signing."
-                : "Drop a PDF anywhere on this window, or pick one from your computer."}
+                ? "Wähle ein PDF auf deinem Gerät, um mit dem Unterschreiben zu beginnen."
+                : "Zieh ein PDF in dieses Fenster oder wähle eines auf deinem Rechner."}
             </div>
             {!hasDocument && (
               <div className={cn(
@@ -1792,10 +1793,10 @@ function DocumentStage(props: {
                   onClick={props.onOpenPdf}
                 >
                   <FileText className="h-4 w-4" />
-                  Choose PDF
+                  PDF wählen
                 </button>
                 {!props.mobile && (
-                  <div className="text-xs text-canvas-muted">or drag &amp; drop</div>
+                  <div className="text-xs text-canvas-muted">oder per Ziehen &amp; Ablegen</div>
                 )}
               </div>
             )}
@@ -1816,13 +1817,13 @@ function DocumentStage(props: {
       )}>
         {!props.mobile && (
           <div className="min-w-0 text-xs text-canvas-muted">
-            Page <span className="font-medium text-canvas-text-soft">{props.pageIndex + 1}</span> of {props.pageCount}
+            Seite <span className="font-medium text-canvas-text-soft">{props.pageIndex + 1}</span> von {props.pageCount}
           </div>
         )}
         {props.mobile && props.placements.length === 0 && props.tool === "select" ? (
           <div className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-canvas-accent/50 bg-canvas-accent-soft px-2 py-0.5 text-[0.65rem] font-medium text-canvas-accent-dark">
             <PenLine className="h-3 w-3" />
-            Tap <span className="font-semibold">Tools</span> to add a signature
+            Unter <span className="font-semibold">Werkzeuge</span> eine Unterschrift hinzufügen
           </div>
         ) : (
           <div className={cn(
@@ -2019,7 +2020,7 @@ function ToastStack(props: { toasts: Toast[]; onDismiss(id: string): void }) {
           <button
             className="shrink-0 rounded-md p-0.5 text-canvas-muted hover:bg-canvas-panel hover:text-canvas-text"
             onClick={() => props.onDismiss(toast.id)}
-            aria-label="Dismiss"
+            aria-label="Ausblenden"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -2087,9 +2088,9 @@ function DrawSignatureModal(props: {
   }
 
   return (
-    <ModalShell title={`Draw ${kindLabel(props.kind).toLowerCase()}`} onClose={props.onClose}>
+    <ModalShell title={`${kindLabel(props.kind)} zeichnen`} onClose={props.onClose}>
       <div className="text-sm leading-6 text-canvas-muted">
-        Sign with your mouse, trackpad, or stylus. We&#39;ll trim the edges and remove the background.
+        Unterschreibe mit Maus, Touchpad oder Stift. Ränder und Hintergrund werden automatisch entfernt.
       </div>
       <div className="relative mt-4">
         <canvas
@@ -2142,18 +2143,18 @@ function DrawSignatureModal(props: {
         {isEmpty && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <div className="text-center font-display text-2xl italic text-canvas-muted/50">
-              Sign above the line
+              Über der Linie unterschreiben
             </div>
           </div>
         )}
         <div className="pointer-events-none absolute bottom-6 left-6 right-6 border-b border-dashed border-canvas-stroke" />
       </div>
       <div className="mt-4 flex items-center justify-between gap-3">
-        <div className="text-xs text-canvas-muted">Tip: short strokes look best after trimming.</div>
+        <div className="text-xs text-canvas-muted">Tipp: Kurze Striche sehen nach dem Zuschneiden am besten aus.</div>
         <div className="flex gap-2">
-          <button className={buttonClassName("ghost")} onClick={clearCanvas}>Clear</button>
-          <button className={buttonClassName("soft")} onClick={props.onClose}>Cancel</button>
-          <button className={buttonClassName("solid", isEmpty)} disabled={isEmpty} onClick={save}>Save</button>
+          <button className={buttonClassName("ghost")} onClick={clearCanvas}>Leeren</button>
+          <button className={buttonClassName("soft")} onClick={props.onClose}>Abbrechen</button>
+          <button className={buttonClassName("solid", isEmpty)} disabled={isEmpty} onClick={save}>Speichern</button>
         </div>
       </div>
     </ModalShell>
@@ -2166,95 +2167,132 @@ function TypedSignatureModal(props: {
   onClose(): void;
   onSave(asset: SignatureAsset): void;
 }) {
-  const [text, setText] = useState(props.kind === "signature" ? "Jane Smith" : "JS");
-  const [fontFamily, setFontFamily] = useState<string>(SCRIPT_FONT_OPTIONS[0].value);
+  const [text, setText] = useState(props.kind === "signature" ? "Max Mustermann" : "MM");
+  const [fontFamily, setFontFamily] = useState<string>(DEFAULT_SCRIPT_FONT);
   const [fontSize, setFontSize] = useState(props.kind === "signature" ? 92 : 72);
+  const [page, setPage] = useState(0);
+  const [layout, setLayout] = useState<{ cols: number; perPage: number }>({ cols: 4, perPage: SCRIPT_FONT_OPTIONS.length });
+  const gridRef = useRef<HTMLDivElement>(null);
+  const TILE_H = 136;
+  const GAP = 10;
+
+  useEffect(() => {
+    const el = gridRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      const cols = el.clientWidth >= 1000 ? 4 : el.clientWidth >= 640 ? 3 : 2;
+      const rows = Math.max(1, Math.floor((el.clientHeight + GAP) / (TILE_H + GAP)));
+      setLayout({ cols, perPage: cols * rows });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const pageCount = Math.ceil(SCRIPT_FONT_OPTIONS.length / layout.perPage);
+  const currentPage = Math.min(page, pageCount - 1);
+  const visible = SCRIPT_FONT_OPTIONS.slice(currentPage * layout.perPage, (currentPage + 1) * layout.perPage);
+
+  const save = async (family: string) => {
+    if (!text.trim()) return;
+    try {
+      const asset = await createTypedSignatureAsset({ kind: props.kind, text, fontFamily: family, fontSize, existingCount: props.existingCount });
+      props.onSave(asset);
+    } catch (error) {
+      window.alert((error as Error).message);
+    }
+  };
 
   return (
-    <ModalShell title={`Type ${kindLabel(props.kind).toLowerCase()}`} onClose={props.onClose}>
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="space-y-4">
-          <label className="block">
-            <div className="mb-1.5 text-xs font-semibold uppercase tracking-label text-canvas-muted">Text</div>
-            <input
-              className="w-full rounded-xl border border-canvas-stroke bg-white px-3.5 py-2.5 text-sm outline-none focus:border-canvas-accent focus:ring-2 focus:ring-canvas-accent/20"
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-            />
-          </label>
-          <div>
-            <div className="mb-1.5 text-xs font-semibold uppercase tracking-label text-canvas-muted">Style</div>
-            <div className="grid grid-cols-1 gap-1.5">
-              {SCRIPT_FONT_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  className={cn(
-                    "flex items-center justify-between gap-3 rounded-xl border bg-white px-3 py-2 text-left transition hover:border-canvas-accent",
-                    fontFamily === option.value ? "border-canvas-accent ring-2 ring-canvas-accent/20" : "border-canvas-stroke",
-                  )}
-                  onClick={() => setFontFamily(option.value)}
-                >
-                  <div className="text-[0.72rem] uppercase tracking-label text-canvas-muted">{option.label}</div>
-                  <div style={{ fontFamily: option.value }} className="truncate text-2xl text-canvas-text">
-                    {text || "Signature"}
-                  </div>
-                </button>
-              ))}
-            </div>
+    <ModalShell title={`${kindLabel(props.kind)} tippen`} onClose={props.onClose} large>
+      <div className="flex items-end gap-6">
+        <label className="block flex-1">
+          <div className="mb-1.5 text-xs font-semibold uppercase tracking-label text-canvas-muted">Text</div>
+          <input
+            className="w-full rounded-xl border border-canvas-stroke bg-white px-3.5 py-2.5 text-base outline-none focus:border-canvas-accent focus:ring-2 focus:ring-canvas-accent/20"
+            value={text}
+            autoFocus
+            onChange={(event) => setText(event.target.value)}
+          />
+        </label>
+        <div className="w-64">
+          <div className="flex items-center justify-between">
+            <div className="text-xs font-semibold uppercase tracking-label text-canvas-muted">Größe beim Speichern</div>
+            <div className="text-xs tabular-nums text-canvas-muted">{fontSize}pt</div>
           </div>
-          <div>
-            <div className="flex items-center justify-between">
-              <div className="text-xs font-semibold uppercase tracking-label text-canvas-muted">Size</div>
-              <div className="text-xs tabular-nums text-canvas-muted">{fontSize}pt</div>
-            </div>
-            <input
-              className="mt-2 w-full accent-canvas-accent"
-              type="range"
-              min={48}
-              max={140}
-              value={fontSize}
-              onChange={(event) => setFontSize(Number(event.target.value))}
-            />
-          </div>
-        </div>
-
-        <div className="flex flex-col rounded-xl border border-canvas-stroke bg-canvas-paper p-4 text-center shadow-inner-hairline">
-          <div className="text-[0.62rem] font-semibold uppercase tracking-label text-canvas-muted">Preview</div>
-          <div className="flex flex-1 items-center justify-center">
-            <div style={{ fontFamily, fontSize }} className="max-w-full truncate text-canvas-text">
-              {text}
-            </div>
-          </div>
-          <div className="mt-2 border-t border-dashed border-canvas-stroke pt-2 text-[0.62rem] uppercase tracking-label text-canvas-muted">
-            {kindLabel(props.kind)}
-          </div>
+          <input className="mt-2 w-full accent-canvas-accent" type="range" min={48} max={140} value={fontSize} onChange={(event) => setFontSize(Number(event.target.value))} />
         </div>
       </div>
 
-      <div className="mt-5 flex justify-end gap-2">
-        <button className={buttonClassName("soft")} onClick={props.onClose}>Cancel</button>
-        <button
-          className={buttonClassName("solid", !text.trim())}
-          disabled={!text.trim()}
-          onClick={async () => {
-            try {
-              const asset = await createTypedSignatureAsset({
-                kind: props.kind,
-                text,
-                fontFamily,
-                fontSize,
-                existingCount: props.existingCount,
-              });
-              props.onSave(asset);
-            } catch (error) {
-              window.alert((error as Error).message);
-            }
-          }}
-        >
-          Save
-        </button>
+      <div className="mt-3 text-xs text-canvas-muted">Klick wählt die Schrift, Doppelklick wählt und speichert sofort.</div>
+      <div ref={gridRef} className="mt-2 grid min-h-0 flex-1 content-start" style={{ gridTemplateColumns: `repeat(${layout.cols}, minmax(0, 1fr))`, gridAutoRows: TILE_H, gap: GAP }}>
+        {visible.map((option) => {
+          const selected = fontFamily === option.value;
+          return (
+            <button
+              key={option.value}
+              className={cn(
+                "relative flex min-w-0 flex-col overflow-hidden rounded-xl border-2 bg-white px-3 py-2 text-left transition hover:border-canvas-accent",
+                selected ? "border-canvas-accent bg-canvas-accent/10 ring-4 ring-canvas-accent/30" : "border-canvas-stroke",
+              )}
+              onClick={() => setFontFamily(option.value)}
+              onDoubleClick={() => { setFontFamily(option.value); void save(option.value); }}
+            >
+              <div className={cn("text-[0.72rem] uppercase tracking-label", selected ? "font-bold text-canvas-accent" : "text-canvas-muted")}>
+                {selected ? "✓ " : ""}{option.label}
+              </div>
+              <FitText text={text || "Unterschrift"} fontFamily={option.value} maxSize={72} />
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-4 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-sm text-canvas-muted">
+          {pageCount > 1 && (
+            <>
+              <button className={buttonClassName("soft", currentPage === 0)} disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>‹</button>
+              <span className="tabular-nums">Seite {currentPage + 1} / {pageCount}</span>
+              <button className={buttonClassName("soft", currentPage >= pageCount - 1)} disabled={currentPage >= pageCount - 1} onClick={() => setPage(currentPage + 1)}>›</button>
+            </>
+          )}
+        </div>
+        <div className="flex gap-2">
+          <button className={buttonClassName("soft")} onClick={props.onClose}>Abbrechen</button>
+          <button className={buttonClassName("solid", !text.trim())} disabled={!text.trim()} onClick={() => void save(fontFamily)}>
+            Speichern
+          </button>
+        </div>
       </div>
     </ModalShell>
+  );
+}
+
+/** Zeigt Text einzeilig und verkleinert ihn, bis er in die Breite passt – nie abgeschnitten. */
+function FitText(props: { text: string; fontFamily: string; maxSize: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState(props.maxSize);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.fontSize = `${props.maxSize}px`;
+      const ratio = el.clientWidth / el.scrollWidth;
+      const next = ratio < 1 ? Math.floor(props.maxSize * ratio * 0.95) : props.maxSize;
+      el.style.fontSize = `${next}px`;
+      setSize(next);
+    };
+    fit();
+    void document.fonts?.ready.then(fit);
+    const ro = new ResizeObserver(fit);
+    ro.observe(el.parentElement ?? el);
+    return () => ro.disconnect();
+  }, [props.text, props.fontFamily, props.maxSize]);
+  return (
+    <div className="flex min-h-0 flex-1 items-center">
+      <div ref={ref} style={{ fontFamily: props.fontFamily, fontSize: size }} className="w-full overflow-hidden whitespace-nowrap px-2 leading-[1.35] text-canvas-text">
+        {props.text}
+      </div>
+    </div>
   );
 }
 
@@ -2265,9 +2303,9 @@ function FinalizeModal(props: {
   onCancel(): void;
   onConfirm(): void;
 }) {
-  const fileName = props.documentName.replace(/\.pdf$/i, "") + "_signed.pdf";
+  const fileName = props.documentName.replace(/\.pdf$/i, "") + "_signiert.pdf";
   return (
-    <ModalShell title="Export signed PDF" onClose={props.onCancel}>
+    <ModalShell title="Unterschriebenes PDF exportieren" onClose={props.onCancel}>
       <div className="flex items-center gap-3 rounded-xl border border-canvas-stroke bg-canvas-paper p-3.5">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-canvas-accent-soft text-canvas-accent">
           <FileText className="h-5 w-5" />
@@ -2280,19 +2318,19 @@ function FinalizeModal(props: {
         </div>
       </div>
       <div className="mt-3 text-sm leading-6 text-canvas-muted">
-        A new signed copy will be saved alongside the original so you can review both.
+        Eine neue, unterschriebene Kopie wird neben dem Original gespeichert, damit du beide vergleichen kannst.
       </div>
       <div className="mt-5 flex justify-end gap-2">
-        <button className={buttonClassName("soft", props.busy)} disabled={props.busy} onClick={props.onCancel}>Cancel</button>
+        <button className={buttonClassName("soft", props.busy)} disabled={props.busy} onClick={props.onCancel}>Abbrechen</button>
         <button className={buttonClassName("solid", props.busy || props.placementCount === 0)} disabled={props.busy || props.placementCount === 0} onClick={props.onConfirm}>
-          {props.busy ? (<><Loader2 className="h-4 w-4 animate-spin" />Exporting...</>) : (<><Download className="h-4 w-4" />Export PDF</>)}
+          {props.busy ? (<><Loader2 className="h-4 w-4 animate-spin" />Exportiere …</>) : (<><Download className="h-4 w-4" />PDF exportieren</>)}
         </button>
       </div>
     </ModalShell>
   );
 }
 
-function ModalShell(props: { title: string; onClose(): void; children: ReactNode }) {
+function ModalShell(props: { title: string; onClose(): void; children: ReactNode; large?: boolean }) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -2306,18 +2344,27 @@ function ModalShell(props: { title: string; onClose(): void; children: ReactNode
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center sm:p-6 sc-fade-in">
       <div className="absolute inset-0 bg-[rgba(42,33,28,0.45)] backdrop-blur-sm" onClick={props.onClose} />
-      <div className="relative z-10 w-full max-w-2xl overflow-hidden rounded-[24px] border border-canvas-stroke bg-canvas-panel shadow-panel-lg sc-pop-in sm:rounded-2xl">
+      <div
+        className={cn(
+          "relative z-10 w-full overflow-hidden rounded-[24px] border border-canvas-stroke bg-canvas-panel shadow-panel-lg sc-pop-in sm:rounded-2xl",
+          props.large ? "flex h-[90vh] max-w-none flex-col sm:w-[90vw]" : "max-w-2xl",
+        )}
+      >
         <div className="flex items-center justify-between gap-4 border-b border-canvas-stroke px-5 py-3">
           <div className="font-display text-[1.5rem] font-semibold text-canvas-text">{props.title}</div>
           <button
             className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-canvas-muted transition hover:bg-white hover:text-canvas-text"
             onClick={props.onClose}
-            aria-label="Close"
+            aria-label="Schließen"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="max-h-[78dvh] overflow-y-auto p-4 sm:max-h-[85vh] sm:p-5">{props.children}</div>
+        {props.large ? (
+          <div className="flex min-h-0 flex-1 flex-col p-4 sm:p-5">{props.children}</div>
+        ) : (
+          <div className="max-h-[78dvh] overflow-y-auto p-4 sm:max-h-[85vh] sm:p-5">{props.children}</div>
+        )}
       </div>
     </div>
   );

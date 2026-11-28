@@ -39,7 +39,7 @@ export async function renderPdfPageToCanvas(
   const devicePixelRatio = window.devicePixelRatio || 1;
   const context = canvas.getContext("2d");
   if (!context) {
-    throw new Error("Canvas context unavailable.");
+    throw new Error("Zeichenfläche nicht verfügbar.");
   }
 
   canvas.width = Math.floor(viewport.width * devicePixelRatio);

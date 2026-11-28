@@ -38,7 +38,7 @@ async function readFileFromPicker(options: {
     input.onchange = () => {
       const selected = input.files?.[0];
       if (!selected) {
-        reject(new Error("No file selected."));
+        reject(new Error("Keine Datei ausgewählt."));
         return;
       }
       resolve(selected);
@@ -56,7 +56,7 @@ export const webBridge: PlatformBridge = {
   openPdf() {
     return readFileFromPicker({
       accept: ".pdf,application/pdf",
-      fallbackName: "document.pdf",
+      fallbackName: "dokument.pdf",
     });
   },
   async savePdf(name, bytes) {

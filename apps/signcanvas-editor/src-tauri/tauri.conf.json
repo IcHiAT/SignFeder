@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "SignCanvas",
-  "version": "1.0.5",
-  "identifier": "com.signcanvas.editor",
+  "productName": "SignFeder",
+  "version": "1.0.0",
+  "identifier": "de.ichiat.signfeder",
   "build": {
     "beforeDevCommand": "npm run dev:web",
     "beforeBuildCommand": "npm run build:web",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "SignCanvas",
+        "title": "SignFeder",
         "width": 1540,
         "height": 960,
         "minWidth": 1200,
@@ -30,6 +30,17 @@
     "icon": [
       "icons/icon.ico",
       "icons/icon.png"
-    ]
-  }
+    ],
+    "category": "Productivity",
+    "shortDescription": "PDFs mit getippter Schreibschrift unterschreiben",
+    "linux": {
+      "deb": {
+        "desktopTemplate": "signfeder.desktop"
+      },
+      "rpm": {
+        "desktopTemplate": "signfeder.desktop"
+      }
+    }
+  },
+  "mainBinaryName": "signfeder"
 }

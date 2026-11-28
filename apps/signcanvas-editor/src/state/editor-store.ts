@@ -54,7 +54,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
     typedKind: null,
     finalizeOpen: false,
   },
-  draftText: "Approved",
+  draftText: "Genehmigt",
   draftTextSize: 18,
   draftInkColor: "#111111",
   lastPlacementSize: {
