@@ -2,6 +2,12 @@
 
 **PDFs unterschreiben mit getippter Schreibschrift, lokal und ohne Konto.**
 
+[![Download](https://img.shields.io/github/v/release/IcHiAT/SignFeder?label=Download&style=for-the-badge&color=2ea44f)](https://github.com/IcHiAT/SignFeder/releases/latest)
+
+**Windows** `.exe` · **Linux** `.deb` / AppImage / `.rpm` · **macOS** `.dmg` – alles unter
+[Releases](https://github.com/IcHiAT/SignFeder/releases/latest), Installationshinweise
+weiter unten unter [Installation](#installation).
+
 SignFeder öffnet ein PDF, lässt dich deinen Namen tippen, eine von 14 Schreibschriften
 wählen und die Unterschrift auf die Seite setzen. Gespeichert wird ein neues PDF
 (`<Name>_signiert.pdf`). Nichts verlässt deinen Rechner: keine Cloud, kein Konto, kein Upload.
