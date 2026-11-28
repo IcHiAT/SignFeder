@@ -25,8 +25,8 @@ Unterschriften-Bibliothek und Export, stammt von dort. Danke an Mehul für die s
 - **Große Schriftübersicht**: Im Tipp-Dialog steht dein Name in allen Schriften
   nebeneinander als Raster. Ein Klick wählt die Schrift.
 - **Deutsche Oberfläche**: alle Texte, Dialoge und Meldungen.
-- **Startmenü-Eintrag** unter Linux („PDF unterschreiben“, Kategorie Büro), PDFs lassen sich
-  über „Öffnen mit“ direkt an SignFeder geben.
+- **Startmenü-Eintrag** unter Linux („PDF unterschreiben“, Kategorie Büro), im Terminal
+  startet das Programm mit `signfeder`.
 
 Unverändert gilt alles aus SignCanvas: zeichnen, tippen oder als PNG importieren, Initialen,
 Datum und Text, Farben, gespeicherte Unterschriften, hochaufgelöster Export.
@@ -69,7 +69,7 @@ npm run build:desktop
 Die Pakete liegen danach in `apps/signcanvas-editor/src-tauri/target/release/bundle/`.
 Weitere Hinweise: [docs/TAURI_WEB_SETUP.md](docs/TAURI_WEB_SETUP.md).
 
-Hinweis: Interne Namen (Ordner `apps/signcanvas-editor`, Programmdatei `signcanvas_editor`,
+Hinweis: Interne Namen (Ordner `apps/signcanvas-editor`, Rust-Paket `signcanvas_editor`,
 lokaler Speicherordner) heißen weiter wie im Original. So bleibt der Fork nah am Original
 und Änderungen lassen sich leichter zurückgeben.
 
@@ -95,7 +95,7 @@ Changes compared to SignCanvas:
 - 14 bundled script fonts instead of 3 (Caveat is the default), all available offline
 - a large font overview: the typed name is shown in every font as a grid, one click picks it
 - German user interface
-- Linux start-menu entry with PDF "Open with" support
+- Linux start-menu entry
 
 Downloads for Linux (`.deb`, AppImage) and Windows (`.exe`) are on the
 [Releases](https://github.com/IcHiAT/SignFeder/releases) page. Code is MIT-licensed;

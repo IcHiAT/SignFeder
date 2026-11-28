@@ -12,7 +12,7 @@ Erste Version von SignFeder, Fork von SignCanvas v1.0.5 von Mehul Suresh.
   Satisfy, Monsieur La Doulaise und Meddon.
 - Große Schriftübersicht im Tipp-Dialog: der getippte Name in allen Schriften als Raster,
   Auswahl per Klick.
-- Startmenü-Eintrag unter Linux („PDF unterschreiben“), PDFs über „Öffnen mit“.
+- Startmenü-Eintrag unter Linux („PDF unterschreiben“, Kategorie Büro), Programm `signfeder`.
 
 ### Geändert
 - Oberfläche komplett auf Deutsch.
@@ -22,5 +22,5 @@ Erste Version von SignFeder, Fork von SignCanvas v1.0.5 von Mehul Suresh.
 - Lizenztexte aller Schriften liegen bei (`src/assets/fonts/licenses/`).
 
 ### Unverändert
-- Interne Namen (`signcanvas`-Speicherordner, Programmdatei `signcanvas_editor`), damit lokal
+- Interne Namen (Ordner `apps/signcanvas-editor`, Speicherordner `signcanvas`), damit lokal
   gespeicherte Unterschriften erhalten bleiben.

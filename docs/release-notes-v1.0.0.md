@@ -9,7 +9,7 @@ PDFs mit getippter Schreibschrift unterschreiben, lokal, ohne Konto und ohne Clo
   Sacramento, Parisienne, Herr Von Muellerhoff, Mr Dafoe, Italianno, Homemade Apple, Satisfy,
   Monsieur La Doulaise, Meddon.
 - Große Schriftübersicht im Tipp-Dialog: der getippte Name in allen Schriften als Raster, Auswahl per Klick.
-- Startmenü-Eintrag unter Linux („PDF unterschreiben“), PDFs über „Öffnen mit“.
+- Startmenü-Eintrag unter Linux („PDF unterschreiben“, Kategorie Büro), Programm `signfeder`.
 
 ## Geändert
 - Oberfläche komplett auf Deutsch.
